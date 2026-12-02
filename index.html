@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b1526" />
+  <title>Lumo &amp; Lentera Embun — Petualangan 3D Kartun</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="fatal"><div><span id="fatal-msg">Game tidak dapat dimulai.</span><small id="fatal-detail"></small></div></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- HUD -->
+  <div id="hud" style="display:none;">
+    <div class="hud-top">
+      <div>
+        <div class="hud-group">
+          <div class="pill"><div class="hearts" id="hud-hearts" aria-label="Nyawa"></div></div>
+          <div class="pill" id="hud-seeds">🌱 Benih Cahaya: 0/3</div>
+          <div class="pill" id="hud-score">✨ 0</div>
+        </div>
+        <div class="bars">
+          <div><div class="meter-label">MELAYANG</div><div class="meter" id="meter-glide"><i></i></div></div>
+          <div><div class="meter-label">PROGRES AREA</div><div class="meter progress" id="meter-progress"><i></i></div></div>
+          <div class="hud-group">
+            <span class="pill abil" id="abil-wave">🌊 E</span>
+            <span class="pill abil" id="abil-dash">💨 X</span>
+          </div>
+        </div>
+      </div>
+      <div class="hud-group">
+        <div class="pill" id="hud-area">Area 1</div>
+        <button class="hud-btn" id="btn-hint" title="Petunjuk Kipi (H)">💡</button>
+        <button class="hud-btn" id="btn-mute" title="Suara">🔊</button>
+        <button class="hud-btn" id="btn-pause" title="Jeda (Esc / P)">⏸ Jeda</button>
+      </div>
+    </div>
+    <div id="ability-hint"></div>
+  </div>
+  <div id="hint-bubble" role="status" aria-live="polite"></div>
+
+  <!-- Banner area -->
+  <div class="area-banner" id="area-banner">
+    <div class="sub" id="banner-sub">AREA 1</div>
+    <div class="title" id="banner-title">Lembah Embun Pagi</div>
+  </div>
+
+  <!-- Bos -->
+  <div id="boss-hud">
+    <div class="boss-header"><span>🎩 Baron Jelaga</span><span id="boss-phase-label">Fase 1/3</span></div>
+    <div class="boss-bar-bg"><div class="boss-bar-fill" id="boss-bar-fill"></div></div>
+  </div>
+
+  <!-- Dialog -->
+  <div id="dialogue-overlay">
+    <div class="comic-box">
+      <div class="portrait" id="dlg-portrait">💧</div>
+      <div class="dialogue-body">
+        <div class="speaker-tag" id="dlg-speaker">Lumo</div>
+        <div class="dialogue-text" id="dlg-text"></div>
+        <div class="dialogue-actions">
+          <button class="btn-ghost" id="dlg-skip">Lewati ⏭</button>
+          <button class="hud-btn" id="dlg-next">Lanjut ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu utama -->
+  <div class="modal-screen active" id="screen-title">
+    <div class="card">
+      <div class="game-logo">Lumo &amp; Lentera Embun</div>
+      <div class="tagline">Petualangan Kartun 3D Melintasi Kepulauan Awan</div>
+      <div class="pill" id="title-best-score">🏆 Skor Terbaik: 0</div>
+      <div class="btn-stack">
+        <button class="btn-primary" id="btn-new">▶ Permainan Baru</button>
+        <button class="btn-mint" id="btn-continue">⏯ Lanjutkan</button>
+        <button class="btn-secondary" id="btn-areas">🗺 Pilih Area</button>
+        <div class="menu-grid">
+          <button class="btn-secondary" id="btn-open-settings-title">⚙ Pengaturan</button>
+          <button class="btn-secondary" id="btn-open-controls">🎮 Kontrol</button>
+          <button class="btn-secondary wide" id="btn-open-credits">✨ Kredit</button>
+        </div>
+      </div>
+      <div class="save-note" id="save-note" hidden>Penyimpanan browser tidak tersedia — kemajuan tidak akan tersimpan.</div>
+    </div>
+  </div>
+
+  <!-- Pilih area -->
+  <div class="modal-screen" id="screen-areas">
+    <div class="card">
+      <div class="game-logo" style="font-size:28px;">Pilih Area</div>
+      <div class="level-grid" id="level-select-grid"></div>
+      <div class="btn-stack"><button class="btn-secondary" id="btn-areas-back">← Kembali</button></div>
+    </div>
+  </div>
+
+  <!-- Kontrol -->
+  <div class="modal-screen" id="screen-controls">
+    <div class="card">
+      <div class="game-logo" style="font-size:28px;">Kontrol</div>
+      <table class="ctrl-table" id="ctrl-table"></table>
+      <div class="btn-stack"><button class="btn-primary" id="btn-controls-back">✔ Mengerti</button></div>
+    </div>
+  </div>
+
+  <!-- Kredit -->
+  <div class="modal-screen" id="screen-credits">
+    <div class="card">
+      <div class="game-logo" style="font-size:28px;">Kredit</div>
+      <div class="controls-box" style="text-align:center;">
+        Konsep, Dunia &amp; Desain Karakter Orisinal: <b>Studio Embun Langit</b><br/>
+        Engine 3D: <b>Three.js (WebGL)</b><br/>
+        Musik, Ambience &amp; Efek Suara: <b>Web Audio Synthesizer (prosedural)</b><br/>
+        Semua aset dibuat dari kode — tanpa aset berlisensi pihak ketiga.<br/>
+        Terima kasih sudah bermain! ✨
+      </div>
+      <div class="btn-stack"><button class="btn-primary" id="btn-credits-back">← Kembali</button></div>
+    </div>
+  </div>
+
+  <!-- Jeda -->
+  <div class="modal-screen" id="screen-pause">
+    <div class="card">
+      <div class="game-logo" style="font-size:30px;">Permainan Dijeda</div>
+      <div class="tagline">Tarik napas sejenak, Lumo siap kapan saja!</div>
+      <div class="btn-stack">
+        <button class="btn-mint" id="btn-resume">▶ Lanjutkan</button>
+        <button class="btn-secondary" id="btn-restart-checkpoint">📍 Ulangi dari Checkpoint</button>
+        <button class="btn-secondary" id="btn-restart-level">↻ Ulangi Area Ini</button>
+        <button class="btn-secondary" id="btn-open-settings-pause">⚙ Pengaturan</button>
+        <button class="btn-primary" id="btn-quit-title">🏠 Menu Utama</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pengaturan -->
+  <div class="modal-screen" id="screen-settings">
+    <div class="card">
+      <div class="game-logo" style="font-size:28px;">Pengaturan</div>
+      <div class="setting-row"><span>Kualitas Grafis</span>
+        <div class="seg-group" id="quality-group">
+          <button class="seg-btn" data-q="low">Rendah</button>
+          <button class="seg-btn" data-q="medium">Sedang</button>
+          <button class="seg-btn" data-q="high">Tinggi</button>
+        </div>
+      </div>
+      <div class="setting-row"><span>Resolusi Adaptif</span><button class="seg-btn" id="opt-adaptive">Aktif</button></div>
+      <div class="setting-row"><span>Volume Utama</span><input type="range" id="opt-master" min="0" max="1" step="0.05" /></div>
+      <div class="setting-row"><span>Volume Musik</span><input type="range" id="opt-music" min="0" max="1" step="0.05" /></div>
+      <div class="setting-row"><span>Volume Efek Suara</span><input type="range" id="opt-sfx" min="0" max="1" step="0.05" /></div>
+      <div class="setting-row"><span>Bisukan Suara</span><button class="seg-btn" id="opt-mute">Tidak</button></div>
+      <div class="setting-row"><span>Sensitivitas Kamera</span><input type="range" id="opt-sens" min="0.4" max="2.2" step="0.1" /></div>
+      <div class="setting-row"><span>Kontrol Sentuh Virtual</span><button class="seg-btn" id="opt-touch">Otomatis</button></div>
+      <div class="setting-row"><span>Layar Penuh</span><button class="seg-btn" id="opt-fullscreen">Aktifkan</button></div>
+      <div class="setting-row"><span>Atur Ulang Pengaturan</span><button class="seg-btn" id="opt-reset-settings">Reset</button></div>
+      <div class="setting-row"><span>Hapus Progres Permainan</span><button class="seg-btn danger" id="opt-reset-progress">Hapus…</button></div>
+      <div class="btn-stack"><button class="btn-primary" id="btn-close-settings">✔ Simpan &amp; Tutup</button></div>
+    </div>
+  </div>
+
+  <!-- Konfirmasi -->
+  <div class="modal-screen" id="screen-confirm">
+    <div class="card" style="width:min(420px,92vw)">
+      <div class="game-logo" style="font-size:24px;">Yakin?</div>
+      <div class="tagline" id="confirm-msg"></div>
+      <div class="btn-stack">
+        <button class="btn-secondary btn-danger" id="confirm-yes">Ya, lanjutkan</button>
+        <button class="btn-primary" id="confirm-no">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over -->
+  <div class="modal-screen" id="screen-gameover">
+    <div class="card">
+      <div class="game-logo" style="font-size:32px; color:#e11d48;">Topi Embun Meredup!</div>
+      <div class="tagline">Jangan menyerah — Kipi masih menyinari jalanmu!</div>
+      <div class="pill" id="gameover-score">✨ Skor: 0</div>
+      <div class="btn-stack">
+        <button class="btn-mint" id="btn-retry">↻ Coba Lagi</button>
+        <button class="btn-secondary" id="btn-gameover-title">🏠 Menu Utama</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ending -->
+  <div class="modal-screen" id="screen-victory">
+    <div class="card">
+      <div class="game-logo" style="font-size:32px;">Lentera Embun Menyala!</div>
+      <div class="tagline">Festival Cahaya kembali — dan Baron Jelaga punya teman baru. 💛</div>
+      <div class="controls-box" style="text-align:left;">
+        <div class="stat-row"><span>🌱 Benih Cahaya</span><span id="vic-seeds">0/9</span></div>
+        <div class="stat-row"><span>⏱ Waktu</span><span id="vic-time">00:00</span></div>
+        <div class="stat-row"><span>✨ Skor Akhir</span><span id="vic-score">0</span></div>
+        <div class="stat-row"><span>🏆 Skor Terbaik</span><span id="vic-best">0</span></div>
+      </div>
+      <ul class="ach-list" id="vic-ach"></ul>
+      <div class="btn-stack">
+        <button class="btn-primary" id="btn-victory-again">↻ Main Lagi</button>
+        <button class="btn-secondary" id="btn-victory-title">🏠 Menu Utama</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kontrol sentuh -->
+  <div id="touch-controls">
+    <div class="joy-zone" id="joy-zone"><div class="joy-knob" id="joy-knob"></div></div>
+    <div class="touch-btns">
+      <button class="t-btn sprint" id="t-sprint">LARI</button>
+      <button class="t-btn glide" id="t-glide">MELAYANG</button>
+      <button class="t-btn jump" id="t-jump">LOMPAT</button>
+      <button class="t-btn wave" id="t-wave">GELOMBANG</button>
+      <button class="t-btn dash" id="t-dash">DASH</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
